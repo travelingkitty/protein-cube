@@ -6,7 +6,7 @@ What’s your pack one, pick one for protein? Crack a 15-card booster, claim the
 
 ## Play
 
-- **Pack opener** opens a random booster. Inspect a card, take your first pick, then choose **Share pack**. The link carries the same 15 cards in the same order. Friends reveal your first pick after making their own.
+- **Pack opener** seats you with three bot chefs. Inspect a card and take it. Your pick goes into **Your picks**, and the next player's 14-card pack arrives immediately. Keep drafting through all three boosters to finish with 45 proteins. **Share opening pack** always sends the original 15 cards in the same order. Friends reveal your first pick after choosing theirs.
 - **Cube index** lets you browse and search the complete illustrated set.
 - **Draft table** lets you practice against three bot chefs or invite three friends. A four-seat draft deals twelve 15-card boosters. Everyone picks once, then packs pass left in round one, right in round two and left in round three. Each player finishes with 45 cards.
 
@@ -56,6 +56,13 @@ You need a Cloudflare account and Node.js 22 or newer for Wrangler. The commands
 
 ## Check the project
 
-Run `node tests/smoke.mjs` from the repository root with Node.js 24 or newer. It checks all 360 card assets and plays a complete four-seat draft through the room API using an in-memory database.
+From the repository root, use Node.js 24 or newer to run both checks.
+
+```sh
+node tests/opener.mjs
+node tests/smoke.mjs
+```
+
+The opener check drafts all 45 picks through the page controls and checks shared boosters, saved picks, and reloads. The smoke check verifies all 360 card assets and plays a complete four-seat draft through the room API using an in-memory database.
 
 The source, card text, and art are an unofficial culinary parody. The bundled Instrument Serif and DM Sans fonts include their license notices in `docs/fonts/`.

@@ -41,12 +41,24 @@
     return true;
   }
 
-  function startRoom(state, key) {
+  function startRoom(state, key, openingPack) {
     if (key !== state.hostKey) throw problem("Only the host can start this draft.", 403);
     if (state.phase !== "lobby") return false;
     if (state.players.length !== 4) throw problem("Four players are needed to start.", 409);
-    state.players = shuffle(state.players);
-    const deck = shuffle(Array.from({ length: 360 }, (_, id) => id));
+    const seats = shuffle(state.players);
+    let deck = shuffle(Array.from({ length: 360 }, (_, id) => id));
+    if (openingPack !== undefined) {
+      const error = "The opening pack must contain 15 distinct card IDs from 0 to 359.";
+      if (!Array.isArray(openingPack) || openingPack.length !== 15) throw problem(error);
+      const reserved = new Set(openingPack);
+      if (reserved.size !== 15 || [...reserved].some(id => !Number.isInteger(id) || id < 0 || id >= 360)) {
+        throw problem(error);
+      }
+      deck = deck.filter(id => !reserved.has(id));
+      const hostSeat = seats.findIndex(seat => seat.key === key);
+      deck.splice(hostSeat * 15, 0, ...openingPack);
+    }
+    state.players = seats;
     state.boosters = Array.from({ length: 12 }, (_, i) => deck.slice(i * 15, i * 15 + 15));
     state.hands = state.boosters.splice(0, 4);
     state.pending = Array(4).fill(null);
@@ -120,12 +132,12 @@
     };
   }
 
-  function startSolo(name = "You") {
+  function startSolo(name = "You", openingPack) {
     const state = createRoom("", "human", name);
     ["Chef Pepper", "Sous-Chef Soy", "Chef Skillet"].forEach((label, i) => {
       state.players.push(player("bot-" + i, label, true));
     });
-    startRoom(state, "human");
+    startRoom(state, "human", openingPack);
     return state;
   }
 

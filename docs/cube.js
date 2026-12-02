@@ -36,9 +36,12 @@
     main.innerHTML = '<p>The cube could not load. Refresh the page to open a booster.</p>';
     return;
   }
-  let active = "", pack = [], picked = null, friendPick = null, packCode = "";
+  let active = "", packCode = "", friendPick = null, opener = null, hand = null, poolExpanded = false;
   let color = "all", query = "", limit = 30, toastTimer, dialogAction;
   const canonicalOrigin = "https://protein-cube-draft.nekogod.chatgpt.site";
+  const draftStorage = "protein-opener-drafts-v2";
+  const legacyStorage = "protein-pick-v1";
+  const draft = window.ProteinDraft;
   function randomPack() {
     const pool = cards.map(c => c.id);
     for (let i=0; i<15; i++) {
@@ -52,19 +55,59 @@
     const list = code.split("-").map(token => parseInt(token,36));
     return new Set(list).size === 15 && list.every(id => Number.isInteger(id) && cards[id]) ? list : null;
   }
-  function saveSelection() {
-    try { sessionStorage.setItem("protein-pick-v1", JSON.stringify({code:packCode,picked})); } catch {}
+  function savedDrafts() {
+    try {
+      const records = JSON.parse(sessionStorage.getItem(draftStorage));
+      return Array.isArray(records) ? records.slice(0,8) : [];
+    } catch { return []; }
+  }
+  function saveOpener() {
+    try {
+      const others = savedDrafts().filter(entry => entry?.code !== packCode);
+      sessionStorage.setItem(draftStorage,JSON.stringify([{code:packCode,state:opener},...others].slice(0,8)));
+      return true;
+    } catch { return false; }
+  }
+  function resumeOpener(openingPack) {
+    const cached = savedDrafts().find(record => record?.code === packCode);
+    if (cached) {
+      try {
+        const view = draft.viewSolo(cached.state);
+        const complete = view.phase === "complete";
+        if ((complete || view.phase === "draft") && view.turn >= 1 && view.turn <= 45 &&
+            view.pool.length === (complete ? 45 : view.turn - 1) &&
+            view.pack.length === (complete ? 0 : 16 - view.pick) &&
+            [...view.pool,...view.pack].every(id => Number.isInteger(id) && cards[id]) &&
+            (view.pool.length ? openingPack.includes(view.pool[0]) : view.pack.join() === openingPack.join())) {
+          return cached.state;
+        }
+      } catch {}
+    }
+    const state = draft.startSolo("You",openingPack);
+    // Older tabs saved only the first pick. Re-deal around the original fifteen
+    // and play that pick once so returning players receive their next booster.
+    try {
+      const first = JSON.parse(sessionStorage.getItem(legacyStorage));
+      if (first?.code === packCode && openingPack.includes(first.picked)) draft.pickSolo(state,first.picked);
+    } catch {}
+    return state;
   }
   function loadPack(params) {
     const requested = params.get("pack");
     const sample = decode(requested);
-    pack = sample || randomPack();
-    packCode = pack.map(id => id.toString(36)).join("-");
-    picked = null;
-    try {
-      const last = JSON.parse(sessionStorage.getItem("protein-pick-v1"));
-      if (last?.code === packCode && pack.includes(last.picked)) picked = last.picked;
-    } catch {}
+    const pack = sample || randomPack();
+    const nextCode = pack.map(id => id.toString(36)).join("-");
+    if (nextCode !== packCode || !opener) {
+      packCode = nextCode;
+      opener = resumeOpener(pack);
+      hand = draft.viewSolo(opener);
+      poolExpanded = false;
+      if (saveOpener()) {
+        try {
+          if (JSON.parse(sessionStorage.getItem(legacyStorage))?.code === packCode) sessionStorage.removeItem(legacyStorage);
+        } catch {}
+      }
+    }
     const pickToken=params.get("pick") || "";
     const theirs = /^[0-9a-z]{1,2}$/i.test(pickToken) ? parseInt(pickToken,36) : -1;
     friendPick = sample && pack.includes(theirs) ? theirs : null;
@@ -81,9 +124,12 @@
   }
   function setURL(url,mode) {
     if (location.protocol==="file:") return;
-    if (url.href !== location.href) history[mode+"State"](null,"",url);
+    const marker = {code:packCode,friend:friendPick};
+    if (url.href !== location.href) history[mode+"State"]({proteinOpener:marker},"",url);
+    else if (history.state?.proteinOpener?.code !== packCode) history.replaceState({proteinOpener:marker},"",url);
   }
   function sharePack() {
+    const picked = hand.pool[0] ?? null;
     const u = location.protocol==="file:" ? new URL(canonicalOrigin) : urlFor("pack");
     u.search = "";
     u.searchParams.set("pack",packCode);
@@ -91,12 +137,12 @@
     const help = picked===null
       ? "Everyone opens the same fifteen cards, in the same order."
       : "Your friend opens the same fifteen cards. Your first pick is revealed after they choose.";
-    showDialog("Share this booster", '<p>' + help + '</p><label for="share-url">Pack link</label><input id="share-url" class="copy-line" type="url" readonly value="' + esc(u.href) + '"><button class="btn primary dialog-action" data-action="confirm">' + icon("share") + 'Copy link</button>',
+    showDialog("Share your opening booster", '<p>' + help + '</p><label for="share-url">Pack link</label><input id="share-url" class="copy-line" type="url" readonly value="' + esc(u.href) + '"><button class="btn primary dialog-action" data-action="confirm">' + icon("share") + 'Copy link</button>',
       () => copy(u.href, "Pack link copied. Send it to your table."));
   }
   function card(id,context="index") {
     const c = cards[id], hasAction=context!=="detail", tag=hasAction?"button":"div";
-    const selected=context==="pack" && picked === id;
+    const selected=context==="opener-pool" && hand?.pool[0] === id;
     const type=c.type || families[c.color];
     return `<${tag} class="game-card${selected?" is-picked":""}" data-color="${c.color}" ${hasAction?`type="button" data-action="card" data-context="${esc(context)}" data-id="${id}" aria-label="Inspect ${esc(c.name)}${selected?", your first pick":""}"`:""}>
       <span class="card-frame">
@@ -134,16 +180,38 @@
     }
   }
   function howTo() {
-    showDialog("How to play",`<h3>Pack one, pick one</h3><p>Open any card in the booster to read it. Take the one you’d serve first. Share the pack and your friend gets the same fifteen choices. Your pick is revealed after theirs.</p><h3>A table for four</h3><p>Create a room and invite three friends, or practice with three bots. When all four seats are filled, the host starts the draft and seats are shuffled.</p><p>Each player opens three 15-card boosters. Take one card per turn. Pass left in the first round, right in the second, and left in the third. Everyone finishes with 45 cards.</p><h3>The cube</h3><p>Six color identities carry 60 cards apiece. The abilities and stats are culinary jokes. Whoever picked dinner wins.</p>`);
+    showDialog("How to play",`<h3>Pack one, pick one</h3><p>Inspect a protein and take it. Your card goes into Your picks, and three bot chefs pass the next pack straight to you. Share your opening booster at any point. A friend gets the same fifteen choices and sees your first pick after choosing theirs.</p><h3>A table for four</h3><p>To draft with friends, create a room in the Draft table and invite three players. When everyone is seated, the host starts the draft and seats are shuffled.</p><p>Each player opens three 15-card boosters. Take one card per turn. Pass left in the first round, right in the second, and left in the third. Everyone finishes with 45 cards.</p><h3>The cube</h3><p>Six color identities carry 60 cards apiece. The abilities and stats are culinary jokes. Whoever picked dinner wins.</p>`);
   }
   function renderPack() {
-    let result="";
-    if (picked!==null) {
-      result=`<div class="pick-result" role="status">${icon("check")}<span>Your first pick is <b>${esc(cards[picked].name)}</b>.${friendPick===null?"":` Your friend took <b>${esc(cards[friendPick].name)}</b>.`}</span></div>`;
-    } else if (friendPick!==null) {
-      result='<div class="pick-result">Your friend sent a first pick. Choose yours to reveal it.</div>';
+    const complete = hand.phase === "complete", taken = hand.pool.length;
+    const title = complete ? "Draft complete" : `Pack ${hand.round}, Pick ${hand.pick}`;
+    const intro = complete ? "Three boosters later, dinner is drafted. Your 45 proteins are on the table." :
+      taken ? `Choose one protein and pass the rest ${hand.direction}.` : "Fifteen proteins. One first pick. What are you taking?";
+    let result = "";
+    if (taken) {
+      const last = cards[hand.pool[taken-1]].name;
+      const first = taken > 1 && friendPick !== null ? ` Your first pick was <b>${esc(cards[hand.pool[0]].name)}</b>.` : "";
+      const comparison = friendPick === null ? "" : ` Your friend took <b>${esc(cards[friendPick].name)}</b>.`;
+      result = `<div class="pick-result" role="status">${icon("check")}<span>${taken === 1 ? "Your first pick was" : "Last pick:"} <b>${esc(last)}</b>.${first}${comparison}</span></div>`;
+    } else if (friendPick !== null) {
+      result = '<div class="pick-result">Your friend sent a first pick. Choose yours to reveal it.</div>';
     }
-    main.innerHTML=`<div class="workspace-head"><div><p class="kicker">${icon("pack")} Single booster</p><h2 class="section-title">Pack 1, Pick 1</h2><p class="intro">Fifteen proteins. One first pick. What are you taking?</p></div><div class="actions"><button class="btn" data-action="new">${icon("shuffle")} New pack</button><button class="btn primary" data-action="share">${icon("share")} Share pack</button></div></div>${result}<div class="booster-rule"><span class="deckmeta">${icon("cards")} Your booster · 15 cards</span><span class="inspect-hint">Select a card to inspect</span></div>${grid(pack,"pack")}`;
+    const pool = taken ? `<details id="opener-pool"${complete || poolExpanded ? " open" : ""}><summary>Your picks <span>${taken} / 45</span></summary>${grid(hand.pool,"opener-pool")}</details>` : "";
+    const booster = complete ? "" : `<div class="booster-rule"><span class="deckmeta">${icon("cards")} Your booster · ${hand.pack.length} ${hand.pack.length===1?"card":"cards"}</span><span class="inspect-hint">Passing ${hand.direction}</span></div>${grid(hand.pack,"pack")}`;
+    main.innerHTML = `<div class="workspace-head"><div><p class="kicker">${icon("pack")} Four-seat draft · 3 bot chefs</p><h2 id="pick-title" class="section-title" tabindex="-1">${title}</h2><p class="intro">${intro}</p></div><div class="actions"><button class="btn" data-action="new">${icon("shuffle")} New pack</button><button class="btn primary" data-action="share">${icon("share")} ${taken?"Share opening pack":"Share pack"}</button></div></div>${result}${pool}${booster}`;
+  }
+  function takeCard(id) {
+    if (!hand || !hand.pack.includes(id)) return;
+    const stateAtSelection = opener, turn = hand.turn;
+    inspect(id,hand.pool.length ? "Draft this protein" : "Take as first pick",() => {
+      if (active !== "pack" || opener !== stateAtSelection || hand.turn !== turn || !hand.pack.includes(id)) return;
+      poolExpanded = Boolean($("#opener-pool")?.open);
+      hand = draft.pickSolo(opener,id);
+      saveOpener();
+      renderPack();
+      $("#pick-title")?.focus({preventScroll:true});
+      if (main.getBoundingClientRect().top < 0) main.scrollIntoView({block:"start"});
+    });
   }
   function renderIndex() {
     const chips=[["all","All colors"],...Object.entries(groups)].map(([key,value])=>`<button class="filter${key===color?" active":""}" data-action="filter" data-color="${key}" aria-pressed="${key===color}">${key==="all"?"":pip(key)}${value}</button>`).join("");
@@ -156,7 +224,9 @@
     $("#index-results").innerHTML=`<p class="index-count" aria-live="polite">${matched.length} matching card${matched.length===1?"":"s"}</p>${matched.length?grid(matched.slice(0,limit).map(c=>c.id),"index"):'<p class="empty">No proteins match that search.</p>'}${matched.length>limit?'<div class="more"><button class="btn" data-action="more">Show more cards</button></div>':""}`;
   }
   function activate(view,changeURL) {
+    if (modal.open) modal.close();
     if (active==="table") window.CubeTable?.close();
+    if (view==="pack" && !opener) loadPack(new URLSearchParams());
     active=view; document.body.dataset.view=view;
     document.querySelectorAll("nav [data-nav]").forEach(b=>{const on=b.dataset.nav===view;b.classList.toggle("active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
     if(changeURL) setURL(urlFor(view),changeURL);
@@ -167,7 +237,15 @@
   function fromLocation() {
     const p=new URLSearchParams(location.search);
     const view=p.has("room")?"table":p.get("view");
-    if(p.has("pack") || !pack.length) loadPack(p);
+    if(p.has("pack")) loadPack(p);
+    else {
+      const marker=history.state?.proteinOpener;
+      if (decode(marker?.code)) {
+        const previous = new URLSearchParams({pack:marker.code});
+        if (Number.isInteger(marker.friend)) previous.set("pick",marker.friend.toString(36));
+        loadPack(previous);
+      }
+    }
     activate(view==="table" || view==="index"?view:"pack",false);
     if(active==="pack") setURL(urlFor("pack"),"replace");
   }
@@ -187,11 +265,8 @@
     if(act==="card"){
       const id=Number(target.dataset.id),ctx=target.dataset.context;
       if(active==="table") {window.CubeTable.inspect(id,ctx);return;}
-      if(ctx==="pack") {
-        inspect(id,picked===id?"Keep my first pick":picked===null?"Take as first pick":"Change my first pick",()=>{
-          picked=id;saveSelection();renderPack();toast("First pick saved.");document.querySelector('.game-card.is-picked')?.focus({preventScroll:true});
-        });
-      } else {inspect(id);}
+      if(ctx==="pack" && active==="pack") takeCard(id);
+      else inspect(id);
     }
   });
   main.addEventListener("input",event=>{if(event.target.id==="search"){query=event.target.value;limit=30;renderResults();}});

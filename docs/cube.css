@@ -52,6 +52,11 @@ button.game-card:hover{transform:translateY(-3px);box-shadow:0 7px 16px #000b}bu
 .card-bottom{display:flex;position:relative;align-items:center;justify-content:space-between;background:#211f19;color:#ebe0c8;margin:0 -4px;padding:3px 8px;min-height:17px;font:600 clamp(.48rem,.63vw,.65rem)/1.2 var(--sans);letter-spacing:.085em}
 .card-power{letter-spacing:normal;color:#221d14;background:var(--paper);border-radius:6px 2px 5px 2px;padding:0 6px;border:1px solid #8b7d67;font:bold .8rem Georgia}
 .pick-result{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#312a20;border:1px solid #77593c;border-radius:6px;margin-bottom:16px;padding:12px 15px;color:#f4dfb9}.pick-result b{color:#fff1d8}.pick-result svg{color:var(--orange)}
+#opener-pool{margin:0 0 16px;padding:0 15px;border:1px solid var(--line);border-radius:6px;background:#1b1917}
+#opener-pool summary{cursor:pointer;padding:12px 0;font-weight:600}
+#opener-pool summary span{float:right;color:#d9b68c;font-weight:500}
+#opener-pool .card-grid{margin:5px 0 17px}
+#pick-title:focus:not(:focus-visible){outline:0}
 .index-tools{border-block:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:14px 0}.filters{display:flex;gap:5px;flex-wrap:wrap}.filter{display:flex;align-items:center;gap:5px;padding:6px 8px;border-radius:4px;color:#c9c5b9;font-size:.82rem;border:1px solid transparent}.filter.active{border-color:#8b7556;background:#302b23;color:#f5e5cf}.filter:hover{background:#292923}.search{display:flex;align-items:center;gap:8px;background:#20211e;border:1px solid #56564a;border-radius:4px;padding:8px 10px;color:#b8b5a8}.search input{border:0;background:transparent;color:var(--ink);width:155px;font:normal .87rem var(--sans)}.search input:focus{outline:0}.search:focus-within{outline:2px solid var(--orange)}.index-count{font-size:.82rem;color:var(--muted);margin:16px 0}.more{text-align:center;margin:26px 0 0}.empty{padding:25px 0;color:var(--muted)}
 dialog{width:min(438px,94vw);max-height:92dvh;overflow:auto;border:1px solid #6d5c48;background:#211f1b;color:var(--ink);border-radius:12px;padding:0;box-shadow:0 12px 75px #000c}
 dialog::backdrop{background:#090a09cc;backdrop-filter:blur(4px)}body:has(dialog[open]){overflow:hidden}

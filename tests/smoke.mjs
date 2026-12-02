@@ -19,6 +19,59 @@ for (const [i, card] of cards.entries()) {
 }
 assert.equal(new Set(cards.map(c => c.art)).size, 360);
 
+const {startSolo, viewSolo, pickSolo} = globalThis.ProteinDraft;
+const publishedPack = Object.freeze([359, 0, 182, 19, 251, 89, 7, 310, 28, 122, 36, 66, 140, 340, 221]);
+const firstFourteen = publishedPack.slice(0, 14);
+const sparsePack = publishedPack.slice();
+delete sparsePack[7];
+for (const badPack of [null, "not a pack", firstFourteen, [...publishedPack, 2], sparsePack,
+  ...[publishedPack[0], -1, 360, 3.5, "32", NaN].map(id => [...firstFourteen, id])]) {
+  assert.throws(() => startSolo("Chef", badPack), {status: 400});
+}
+
+function checkSoloDraft(openingPack) {
+  let state = startSolo("Chef", openingPack);
+  const initial = viewSolo(state);
+  assert.equal(state.players[initial.me].key, "human");
+  if (openingPack) assert.deepEqual(initial.pack, openingPack);
+  const packs = [...state.hands, ...state.boosters];
+  assert.equal(packs.length, 12);
+  assert.ok(packs.every(pack => pack.length === 15));
+  const dealt = new Set(packs.flat());
+  assert.equal(dealt.size, 180);
+  const choices = [];
+  for (let turn = 1; turn <= 45; turn++) {
+    const view = viewSolo(state);
+    assert.equal(view.phase, "draft");
+    assert.equal(view.turn, turn);
+    assert.equal(view.round, Math.ceil(turn / 15));
+    assert.equal(view.pick, (turn - 1) % 15 + 1);
+    assert.equal(view.pack.length, 16 - view.pick);
+    assert.equal(view.direction, view.round === 2 ? "right" : "left");
+    assert.deepEqual(view.pool, choices);
+    if (turn === 2) assert.ok(view.pack.every(id => !initial.pack.includes(id)));
+    if (turn === 5) assert.deepEqual(view.pack, initial.pack.filter(id => view.pack.includes(id)));
+    const neighbor = (view.me + (view.direction === "left" ? 3 : 1)) % 4;
+    const incoming = state.hands[neighbor];
+    const choice = view.pack[Math.floor(view.pack.length / 2)];
+    choices.push(choice);
+    state = JSON.parse(JSON.stringify(state));
+    const next = pickSolo(state, choice);
+    if (view.pick < 15) {
+      const neighborPick = state.players[neighbor].pool.at(-1);
+      assert.deepEqual(next.pack, incoming.filter(id => id !== neighborPick));
+    }
+  }
+  const final = viewSolo(state);
+  assert.equal(final.phase, "complete");
+  assert.deepEqual(final.pack, []);
+  assert.deepEqual(final.pool, choices);
+  assert.ok(state.players.every(p => p.pool.length === 45));
+  assert.deepEqual(new Set(state.players.flatMap(p => p.pool)), dealt);
+}
+checkSoloDraft();
+checkSoloDraft(publishedPack);
+
 const sqlite = new DatabaseSync(":memory:");
 sqlite.exec(readFileSync(source("../migrations/0001_create_draft_rooms.sql"), "utf8"));
 const env = {DB:{prepare(sql) {
@@ -75,4 +128,4 @@ for (let turn = 1; turn <= 45; turn++) {
 }
 assert.equal(drafted.size,180);
 assert.ok(hands.every(v => v.phase === "complete" && v.pool.length === 45));
-console.log("360 card assets, 4 independent seats, 180 unique picks, and all L/R/L exchanges passed.");
+console.log("360 card assets, seeded and random solo drafts, and a live four-seat draft passed. All 180 picks and left/right/left exchanges were checked.");
