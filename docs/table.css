@@ -1,0 +1,95 @@
+#table-root { color: #f0e7d4; }
+#table-root [hidden] { display: none; }
+#table-root .table-heading { margin-bottom: 1.55rem; }
+#table-root .table-heading .section-title { margin: .25rem 0 .35rem; }
+#table-root .table-heading p, #table-root .table-mode p, #table-root .table-wait p {
+  margin: 0; color: #c1b5a6; font-size: 1rem; line-height: 1.65;
+}
+#table-root .table-actions { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+#table-root .table-setup, #table-root .table-panel, #table-root .table-wait, #table-root .table-pool {
+  background: #1b1917; border: 1px solid #403931; border-radius: .5rem;
+}
+#table-root .table-setup, #table-root .table-panel { padding: clamp(1.05rem, 2.25vw, 2rem); }
+#table-root .table-identity { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.65rem; }
+#table-root .table-identity label { font-weight: 650; }
+#table-root input {
+  background: #11100f; border: 1px solid #5a4c40; border-radius: .3rem;
+  color: #f0e7d4; font: inherit; font-size: 1rem; padding: .66rem .85rem;
+  min-width: 0; max-width: 100%; height: 2.75rem; box-sizing: border-box;
+}
+#table-root input::placeholder { color: #a49789; opacity: 1; }
+#table-root input:focus-visible, #table-root summary:focus-visible {
+  outline: 2px solid #e89d70; outline-offset: 3px;
+}
+#table-root .table-modes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-top: 1px solid #3f3932; }
+#table-root .table-mode { padding: 1.3rem 1.35rem 0; display: flex; flex-direction: column; align-items: flex-start; }
+#table-root .table-mode:first-child { padding-left: 0; }
+#table-root .table-mode:last-child { padding-right: 0; }
+#table-root .table-mode + .table-mode { border-left: 1px solid #3f3932; }
+#table-root .table-mode h3, #table-root .table-wait h3, #table-root .table-results h3 {
+  font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: 1.55rem; line-height: 1.16; margin: 0 0 .5rem;
+}
+#table-root .table-mode p { margin-bottom: 1.3rem; }
+#table-root .table-mode > button, #table-root .table-join { margin-top: auto; }
+#table-root .table-mode > a.btn { margin-top: auto; text-decoration: none; }
+#table-root .table-join { display:flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+#table-root #table-code { width: 8rem; text-transform: uppercase; letter-spacing: .08em; }
+#table-root #table-code::placeholder { text-transform: none; letter-spacing: 0; }
+#table-root .table-resume { margin: 1.5rem 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; color: #c1b5a6; }
+#table-root #table-error { border-left: 3px solid #e79c70; background: #35241e; color: #ffcfac; padding: .8rem 1rem; margin: .65rem 0 1rem; }
+#table-root .table-panel-head, #table-root .table-panel-foot, #table-root .table-top, #table-root .table-turn {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+#table-root .table-room-code { font: 600 clamp(1.6rem,4vw,2.75rem)/1.15 ui-monospace, monospace; letter-spacing: .15em; color: #f2e2ca; margin: .2rem 0; }
+#table-root .table-seats {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .65rem;
+  list-style: none; margin: 1.25rem 0 1.65rem; padding: 0;
+}
+#table-root .table-seat {
+  display: flex; align-items: center; gap: .65rem; padding: .72rem .8rem; min-width: 0;
+  background: #1d1b19; border: 1px solid #494036; border-radius: .35rem;
+}
+#table-root .table-seat.my-seat { border-color: #aa794c; background: #29221a; }
+#table-root .table-seat.open-seat { border-style: dashed; color: #b2a595; }
+#table-root .seat-number {
+  display: grid; place-items: center; flex: 0 0 1.85rem; height: 1.85rem;
+  border-radius: 50%; border: 1px solid #695441; color: #d8ba91;
+  font-family: Georgia, serif; font-size: 1.05rem;
+}
+#table-root .table-seat > div { min-width: 0; }
+#table-root .table-seat strong, #table-root .table-seat small { display: block; }
+#table-root .table-seat strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#table-root .table-seat small { color: #bbae9d; font-size: .78rem; margin-top: .18rem; }
+#table-root .table-panel-foot { padding-top: 1rem; border-top: 1px solid #40382e; color: #c6b9a8; }
+#table-root .table-footer, #table-root .table-complete-actions { margin: 1.3rem 0; }
+#table-root .table-top { align-items: start; }
+#table-root .table-top .table-actions { padding-top: .6rem; }
+#table-root .table-turn { margin: .2rem 0 0; color: #d6b188; font-size: .9rem; }
+#table-root .table-stages { display: flex; gap: .35rem; }
+#table-root .table-stages span { border-top: 2px solid #4c4136; padding: .4rem .75rem 0 0; color: #b2a494; }
+#table-root .table-stages span.on { border-color: #d9774f; color: #e1bd93; }
+#table-root .table-wait { text-align: center; padding: 2.4rem 1rem; }
+#table-root .table-pool { margin: 1.5rem 0; padding: 0 1rem; }
+#table-root .table-pool summary { cursor: pointer; padding: 1rem 0; color: #f0e3d2; font-size: 1.1rem; }
+#table-root .table-pool .table-count { float: right; font-size: .9rem; color: #d9b68c; }
+#table-root .table-pool .card-grid { margin-bottom: 1.2rem; }
+#table-root .table-results h3 { margin: 2rem 0 1rem; }
+#table-root .table-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (max-width: 860px) {
+  #table-root .table-modes { grid-template-columns: 1fr; }
+  #table-root .table-mode, #table-root .table-mode:first-child, #table-root .table-mode:last-child { padding: 1.25rem 0; }
+  #table-root .table-mode:last-child { padding-bottom: 0; }
+  #table-root .table-mode + .table-mode { border-top: 1px solid #403931; border-left: 0; }
+  #table-root .table-mode p { margin-bottom: .75rem; }
+}
+@media (max-width: 680px) {
+  #table-root .table-seats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #table-root .table-panel-head, #table-root .table-top { align-items: flex-start; }
+  #table-root .table-heading { margin-bottom: 1.1rem; }
+  #table-root .table-top .table-actions { padding-top: 0; margin-bottom: 1rem; }
+  #table-root .table-identity { display: grid; gap: .45rem; margin-bottom: 1rem; }
+}
+@media (max-width: 360px) {
+  #table-root .table-seat { gap: .4rem; padding: .6rem .4rem; }
+  #table-root .seat-number { flex-basis: 1.45rem; height: 1.45rem; }
+}
