@@ -2,7 +2,7 @@
 
 What’s your pack one, pick one for protein? Crack a 15-card booster, claim the protein you’d serve first, and send the same pack to a friend. The 360-card singleton cube has 60 cards in each of five Magic-inspired colors and colorless.
 
-[Play the published Protein Cube](https://protein-cube-draft.nekogod.chatgpt.site/) · [Open its live draft table](https://protein-cube-draft.nekogod.chatgpt.site/?view=table)
+[Play the Protein Cube on GitHub Pages](https://travelingkitty.github.io/protein-cube/) · [Open the live draft table](https://protein-cube-draft.nekogod.chatgpt.site/?view=table)
 
 ## Play
 
